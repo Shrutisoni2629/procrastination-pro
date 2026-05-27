@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procrastination Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#0a1628;--navy2:#111f38;--navy3:#1a2e4a;--orange:#f97316;--orange2:#fb923c;--teal:#0ea5e9;--purple:#8b5cf6;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--white:#fff;--off:#e2e8f0;--muted:#64748b;--text:#94a3b8;--border:rgba(255,255,255,0.07);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--white);min-height:100vh;}
+
+/* AUTH */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 20% 50%,rgba(249,115,22,0.08),transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(14,165,233,0.08),transparent 60%);}
+.auth-card{background:var(--navy2);border:1px solid var(--border);border-radius:20px;padding:40px;width:420px;box-shadow:0 24px 80px rgba(0,0,0,0.5);}
+.auth-logo{text-align:center;margin-bottom:28px;}
+.auth-logo .logo-mark{width:52px;height:52px;background:var(--orange);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;}
+.auth-logo h1{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
+.auth-logo p{font-size:12px;color:var(--muted);margin-top:3px;}
+.auth-tabs{display:flex;background:var(--navy3);border-radius:10px;padding:4px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:8px;text-align:center;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text);transition:all .2s;}
+.auth-tab.active{background:var(--orange);color:white;}
+.form-group{margin-bottom:16px;}
+.form-group label{display:block;font-size:11px;color:var(--text);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
+.form-group input{width:100%;background:var(--navy3);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--white);outline:none;transition:border-color .2s;}
+.form-group input:focus{border-color:var(--orange);}
+.auth-btn{width:100%;padding:12px;background:var(--orange);color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s;}
+.auth-btn:hover{background:var(--orange2);}
+.auth-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:14px;display:none;}
+
+/* LAYOUT */
+.app-wrap{display:flex;min-height:100vh;}
+.sidebar{width:230px;min-height:100vh;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;position:fixed;top:0;left:0;bottom:0;z-index:200;transition:transform .3s;}
+.logo-area{padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.logo-mark{width:40px;height:40px;background:var(--orange);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;}
+.logo-area h2{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;line-height:1.4;}
+.logo-area p{font-size:10px;color:var(--muted);margin-top:2px;}
+.nav-section{padding:0 12px;margin-bottom:4px;}
+.nav-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:8px 8px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;font-size:13px;color:var(--text);cursor:pointer;transition:all .2s;border:1px solid transparent;}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--off);}
+.nav-item.active{background:rgba(249,115,22,0.12);color:var(--white);border-color:rgba(249,115,22,0.2);}
+.nav-icon{font-size:15px;width:20px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border);}
+.user-chip{display:flex;align-items:center;gap:10px;}
+.user-avatar{width:34px;height:34px;background:var(--orange);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;flex-shrink:0;}
+.user-name{font-size:12px;font-weight:500;color:var(--off);}
+.user-email{font-size:10px;color:var(--muted);}
+.logout-btn{margin-top:10px;width:100%;padding:7px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:8px;color:var(--red);font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+
+/* MAIN */
+.main{margin-left:230px;flex:1;display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);background:var(--navy);position:sticky;top:0;z-index:100;}
+.topbar h1{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+.topbar p{font-size:12px;color:var(--text);margin-top:2px;}
+.topbar-actions{display:flex;gap:10px;}
+.btn{padding:8px 16px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:6px;transition:all .2s;}
+.btn-primary{background:var(--orange);color:white;}
+.btn-primary:hover{background:var(--orange2);}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+.btn-outline:hover{color:var(--white);border-color:rgba(255,255,255,0.2);}
+.btn-sm{padding:6px 12px;font-size:11px;}
+.btn-red{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.15);}
+
+/* PAGES */
+.page{display:none;padding:26px 32px;flex:1;}
+.page.active{display:block;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--navy2);border-radius:14px;padding:18px;border:1px solid var(--border);position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.sc-teal::after{background:var(--teal);}
+.sc-orange::after{background:var(--orange);}
+.sc-purple::after{background:var(--purple);}
+.sc-red::after{background:var(--red);}
+.sc-green::after{background:var(--green);}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;}
+.stat-value{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;line-height:1;}
+.sc-teal .stat-value{color:var(--teal);}
+.sc-orange .stat-value{color:var(--orange);}
+.sc-purple .stat-value{color:var(--purple);}
+.sc-red .stat-value{color:var(--red);}
+.sc-green .stat-value{color:var(--green);}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+
+/* CARDS */
+.card{background:var(--navy2);border-radius:14px;border:1px solid var(--border);padding:22px;margin-bottom:20px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.card-sub{font-size:11px;color:var(--text);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:0 12px 12px;text-align:left;border-bottom:1px solid var(--border);}
+td{padding:11px 12px;font-size:12.5px;color:var(--text);border-bottom:1px solid rgba(255,255,255,0.03);vertical-align:middle;}
+td:first-child{color:var(--off);font-weight:500;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+.badge{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;display:inline-block;white-space:nowrap;}
+.b-completed{background:rgba(16,185,129,0.15);color:var(--green);}
+.b-pending{background:rgba(249,115,22,0.15);color:var(--orange2);}
+.b-late,.b-rescheduled{background:rgba(239,68,68,0.15);color:var(--red);}
+.b-progress{background:rgba(14,165,233,0.15);color:var(--teal);}
+.b-high{background:rgba(239,68,68,0.1);color:var(--red);}
+.b-medium{background:rgba(249,115,22,0.1);color:var(--orange2);}
+.b-low{background:rgba(16,185,129,0.1);color:var(--green);}
+.delay-late{font-family:'DM Mono',monospace;font-size:11px;color:var(--red);}
+.delay-ok{font-family:'DM Mono',monospace;font-size:11px;color:var(--green);}
+.row-actions{display:flex;gap:6px;opacity:0;transition:opacity .2s;}
+tr:hover .row-actions{opacity:1;}
+.icon-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;color:var(--text);transition:all .2s;}
+.icon-btn:hover{border-color:var(--orange);color:var(--orange);}
+.icon-btn.del:hover{border-color:var(--red);color:var(--red);}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group-modal{display:flex;flex-direction:column;gap:6px;}
+.form-group-modal.full{grid-column:1/-1;}
+.form-group-modal label{font-size:11px;color:var(--text);text-transform:uppercase;letter-spacing:.6px;}
+.form-group-modal input,.form-group-modal select,.form-group-modal textarea{background:var(--navy3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--white);outline:none;transition:border-color .2s;}
+.form-group-modal input:focus,.form-group-modal select:focus,.form-group-modal textarea:focus{border-color:var(--orange);}
+select option{background:var(--navy2);}
+textarea{resize:vertical;min-height:60px;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--navy2);border-radius:16px;padding:28px;width:540px;border:1px solid var(--border);max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.modal-close{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);cursor:pointer;font-size:16px;}
+.modal-close:hover{color:white;border-color:white;}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;padding-top:16px;border-top:1px solid var(--border);}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed rgba(249,115,22,0.3);border-radius:14px;padding:44px;text-align:center;background:rgba(249,115,22,0.04);cursor:pointer;transition:all .2s;margin-bottom:20px;}
+.upload-zone:hover{border-color:var(--orange);background:rgba(249,115,22,0.08);}
+.upload-icon{font-size:40px;margin-bottom:12px;}
+.upload-zone h3{font-family:'Syne',sans-serif;font-size:16px;margin-bottom:6px;}
+.upload-zone p{font-size:12px;color:var(--text);}
+
+/* ML BADGE */
+.ml-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:10px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.ml-high{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.ml-medium{background:rgba(249,115,22,0.15);color:var(--orange);border:1px solid rgba(249,115,22,0.3);}
+.ml-low{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+
+/* FEEDBACK CARDS */
+.feedback-card{border-radius:12px;padding:16px;margin-bottom:12px;display:flex;gap:14px;border:1px solid transparent;}
+.fc-success{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.2);}
+.fc-warning{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.2);}
+.fc-info{background:rgba(14,165,233,0.08);border-color:rgba(14,165,233,0.2);}
+.fc-tip{background:rgba(139,92,246,0.08);border-color:rgba(139,92,246,0.2);}
+.fc-icon{font-size:24px;flex-shrink:0;margin-top:2px;}
+.fc-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:4px;}
+.fc-success .fc-title{color:var(--green);}
+.fc-warning .fc-title{color:var(--red);}
+.fc-info .fc-title{color:var(--teal);}
+.fc-tip .fc-title{color:var(--purple);}
+.fc-msg{font-size:12px;color:var(--text);line-height:1.6;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy3);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;z-index:9999;display:none;align-items:center;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+.toast.show{display:flex;}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty-state .es-icon{font-size:40px;margin-bottom:12px;}
+.empty-state h3{font-family:'Syne',sans-serif;font-size:16px;color:var(--text);margin-bottom:6px;}
+.empty-state p{font-size:12px;line-height:1.6;}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:3px;transition:width .8s ease;}
+
+/* LOG ITEMS */
+.log-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.log-item:last-child{border-bottom:none;}
+.log-dot{width:6px;height:6px;border-radius:50%;background:var(--orange);flex-shrink:0;}
+.log-time{color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;margin-left:auto;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════════════ -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-mark">⏱</div>
+      <h1>Procrastination Detector</h1>
+      <p>AI-Powered Productivity Tracking System</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</div>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form">
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="your@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-pwd" placeholder="••••••••"></div>
+      <button class="auth-btn" onclick="doLogin()">Login →</button>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div id="signup-form" style="display:none">
+      <div class="form-group"><label>Full Name</label><input type="text" id="signup-name" placeholder="Your name"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="signup-email" placeholder="your@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="signup-pwd" placeholder="Min 6 characters"></div>
+      <button class="auth-btn" onclick="doSignup()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════ -->
+<div id="app-screen" class="app-wrap" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo-area">
+      <div class="logo-mark">⏱</div>
+      <h2>Procrastination<br>Detector</h2>
+      <p>Productivity Tracking System</p>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('tasks')"><span class="nav-icon">📋</span>My Tasks</div>
+      <div class="nav-item" onclick="showPage('upload')"><span class="nav-icon">📂</span>Upload CSV</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Analysis</div>
+      <div class="nav-item" onclick="showPage('analysis')"><span class="nav-icon">🔍</span>Analysis</div>
+      <div class="nav-item" onclick="showPage('ml')"><span class="nav-icon">🤖</span>ML Prediction</div>
+      <div class="nav-item" onclick="showPage('feedback')"><span class="nav-icon">💡</span>Smart Feedback</div>
+      <div class="nav-item" onclick="showPage('logs')"><span class="nav-icon">📝</span>Activity Logs</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div><div class="user-name" id="user-name-display">—</div><div class="user-email" id="user-email-display">—</div></div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="topbar">
+      <div><h1 id="page-title">Dashboard</h1><p id="page-sub">Overview of your task performance</p></div>
+      <div class="topbar-actions">
+        <button class="btn btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-primary" onclick="openAddTask()">+ Add Task</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card sc-teal"><div class="stat-label">Total Tasks</div><div class="stat-value" id="s-total">—</div><div class="stat-sub">in database</div></div>
+        <div class="stat-card sc-orange"><div class="stat-label">Late / Overdue</div><div class="stat-value" id="s-late">—</div><div class="stat-sub">past deadline</div></div>
+        <div class="stat-card sc-purple"><div class="stat-label">Avg Time Spent</div><div class="stat-value" id="s-time">—</div><div class="stat-sub">hours per task</div></div>
+        <div class="stat-card sc-red"><div class="stat-label">Procrastination Score</div><div class="stat-value" id="s-score">—</div><div class="stat-sub">out of 100</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Score by Category</div><div class="card-sub">Procrastination score 0–100</div></div></div>
+          <canvas id="cat-chart" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Task Status</div><div class="card-sub">Completion breakdown</div></div></div>
+          <canvas id="status-chart" height="200"></canvas>
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px"><span>Completion Rate</span><span id="comp-rate-txt">—%</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="comp-bar" style="background:var(--green);width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Weekly Trends</div><div class="card-sub">Completed vs late per week</div></div></div>
+        <canvas id="weekly-chart" height="100"></canvas>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="page" id="page-tasks">
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px">
+        <button class="btn btn-red btn-sm" onclick="clearAllTasks()">🗑 Clear All</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddTask()">+ Add Task</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Task</th><th>Category</th><th>Priority</th><th>Deadline</th><th>Time (hrs)</th><th>Status</th><th>Delay</th><th>Actions</th></tr></thead>
+            <tbody id="tasks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="page" id="page-upload">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Upload CSV File</div></div>
+        <div class="upload-zone" onclick="document.getElementById('csv-file').click()" ondragover="ev.preventDefault()" ondrop="dropCSV(event)">
+          <div class="upload-icon">📁</div>
+          <h3>Click to upload or drag & drop</h3>
+          <p>Supports .csv files · columns: task_name, deadline, category, priority, status, time_spent, completed_on</p>
+        </div>
+        <input type="file" id="csv-file" accept=".csv" style="display:none" onchange="uploadCSV(this.files[0])">
+        <div class="card" style="background:var(--navy3);">
+          <div class="card-title" style="margin-bottom:12px">📄 CSV Format Example</div>
+          <pre style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text);line-height:2;overflow-x:auto">task_name,deadline,category,priority,status,time_spent,completed_on
+Write project report,2024-03-10,Work,High,Completed,3.5,2024-03-09
+Study for exam,2024-03-15,Learning,High,Pending,0,
+Go to gym,2024-03-07,Personal,Low,Pending,0,</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYSIS -->
+    <div class="page" id="page-analysis">
+      <button class="btn btn-primary" style="margin-bottom:20px" onclick="loadDashboard()">🔄 Refresh</button>
+      <div class="grid-3">
+        <div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Category Breakdown</div></div>
+            <table><thead><tr><th>Category</th><th>Tasks</th><th>Late</th><th>Avg Delay</th><th>Score</th></tr></thead>
+            <tbody id="cat-tbody"></tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Most Delayed Tasks</div><div class="card-sub">Sorted worst first</div></div>
+            <table><thead><tr><th>Task</th><th>Category</th><th>Days Late</th></tr></thead>
+            <tbody id="delay-tbody"></tbody></table>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Score Gauge</div></div>
+            <div style="text-align:center;padding:10px 0">
+              <svg width="180" height="110" viewBox="0 0 180 110" style="display:block;margin:0 auto">
+                <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="14" stroke-linecap="round"/>
+                <path id="gauge-arc" d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="url(#gGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="219.9"/>
+                <defs><linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#10b981"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#ef4444"/></linearGradient></defs>
+              </svg>
+              <div id="gauge-num" style="font-family:'Syne',sans-serif;font-size:52px;font-weight:800;color:var(--orange);margin-top:-30px">—</div>
+              <div id="gauge-tag" style="font-size:12px;color:var(--text);margin-top:4px">—</div>
+            </div>
+            <div id="score-details" style="margin-top:16px;display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ML -->
+    <div class="page" id="page-ml">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><div class="card-title">🤖 ML Productivity Prediction</div><div class="card-sub">Random Forest Classifier · scikit-learn</div></div>
+        <div style="text-align:center;padding:20px 0">
+          <div id="ml-badge" class="ml-badge ml-medium" style="margin:0 auto 12px">⚡ —</div>
+          <div id="ml-confidence" style="font-size:12px;color:var(--muted);margin-bottom:16px">Confidence: —%</div>
+          <div id="ml-explanation" style="font-size:13px;color:var(--text);max-width:500px;margin:0 auto;line-height:1.7"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Feature Values Used by Model</div></div>
+        <div id="ml-features" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Class Probabilities</div></div>
+        <canvas id="ml-chart" height="80"></canvas>
+      </div>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div class="page" id="page-feedback">
+      <div id="feedback-wrap">
+        <div class="empty-state"><div class="es-icon">💡</div><h3>Loading suggestions...</h3></div>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="page" id="page-logs">
+      <div class="card">
+        <div class="card-header"><div class="card-title">📝 Activity Logs</div><div class="card-sub">Recent user actions</div></div>
+        <div id="logs-wrap">
+          <div class="empty-state"><div class="es-icon">📋</div><p>No activity yet.</p></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end #app-screen -->
+
+<!-- ADD/EDIT TASK MODAL -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Task</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group-modal full"><label>Task Name *</label><input type="text" id="f-name" placeholder="e.g. Write project report"></div>
+      <div class="form-group-modal"><label>Category</label><select id="f-category"><option>Work</option><option>Learning</option><option>Personal</option><option>Health</option><option>General</option></select></div>
+      <div class="form-group-modal"><label>Priority</label><select id="f-priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+      <div class="form-group-modal"><label>Deadline *</label><input type="date" id="f-deadline"></div>
+      <div class="form-group-modal"><label>Assigned On</label><input type="date" id="f-assigned"></div>
+      <div class="form-group-modal"><label>Status</label><select id="f-status"><option>Pending</option><option>In Progress</option><option>Completed</option><option>Rescheduled</option></select></div>
+      <div class="form-group-modal"><label>Completed On</label><input type="date" id="f-completed"></div>
+      <div class="form-group-modal"><label>Time Spent (hrs)</label><input type="number" id="f-time" min="0" step="0.5" placeholder="0.0"></div>
+      <div class="form-group-modal full"><label>Notes</label><textarea id="f-notes" placeholder="Optional notes..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">💾 Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-icon">✅</span><span id="toast-msg">Done!</span></div>
+
+<script>
+const API = '/api';
+let editingId = null, allTasks = [], dashData = null;
+let catChart, statusChart, weeklyChart, mlChart;
+
+// ── AUTH ──────────────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('login-form').style.display  = tab==='login'  ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab==='signup' ? 'block' : 'none';
+  document.getElementById('auth-error').style.display  = 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-pwd').value;
+  const r = await fetch(`${API}/auth/login`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pwd})});
+  const d = await r.json();
+  if (d.error) { showAuthError(d.error); return; }
+  setUser(d.user); showApp();
+}
+
+async function doSignup() {
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pwd   = document.getElementById('signup-pwd').value;
+  const r = await fetch(`${API}/auth/signup`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pwd})});
+  const d = await r.json();
+  if (d.error) { showAuthError(d.error); return; }
+  setUser(d.user); showApp();
+}
+
+async function doLogout() {
+  await fetch(`${API}/auth/logout`, {method:'POST'});
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function setUser(u) {
+  document.getElementById('user-name-display').textContent  = u.name;
+  document.getElementById('user-email-display').textContent = u.email;
+  document.getElementById('user-avatar').textContent        = u.name.charAt(0).toUpperCase();
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display  = 'flex';
+  loadDashboard();
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────
+const pageTitles = {
+  dashboard: ['Dashboard','Overview of your task performance'],
+  tasks:     ['My Tasks','All tasks stored in the database'],
+  upload:    ['Upload CSV','Import tasks from a spreadsheet file'],
+  analysis:  ['Analysis','Deep dive into procrastination patterns'],
+  ml:        ['ML Prediction','Random Forest productivity classification'],
+  feedback:  ['Smart Feedback','Personalised improvement suggestions'],
+  logs:      ['Activity Logs','Recent user actions and events'],
+};
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector(`[onclick="showPage('${name}')"]`).classList.add('active');
+  const [t,s] = pageTitles[name] || ['—',''];
+  document.getElementById('page-title').textContent = t;
+  document.getElementById('page-sub').textContent   = s;
+  if (name==='tasks')    { fetchTasks().then(renderTaskTable); }
+  if (name==='analysis') { renderAnalysis(); }
+  if (name==='ml')       { renderML(); }
+  if (name==='feedback') { renderFeedback(); }
+  if (name==='logs')     { loadLogs(); }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function toast(msg, icon='✅') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent  = msg;
+  document.getElementById('toast-icon').textContent = icon;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const r = await fetch(`${API}/analytics/dashboard`);
+    dashData = await r.json();
+    const s = dashData.analysis.summary;
+    document.getElementById('s-total').textContent = s.total || 0;
+    document.getElementById('s-late').textContent  = s.late  || 0;
+    document.getElementById('s-time').textContent  = s.avg_time || 0;
+    document.getElementById('s-score').textContent = s.score || 0;
+    document.getElementById('comp-rate-txt').textContent = (s.comp_rate || 0) + '%';
+    document.getElementById('comp-bar').style.width = (s.comp_rate || 0) + '%';
+    renderCharts(dashData.analysis);
+  } catch(e) { console.error(e); }
+}
+
+function renderCharts(data) {
+  const pat = data.patterns || [];
+  const COLORS = ['#f97316','#8b5cf6','#0ea5e9','#10b981','#f59e0b','#ef4444'];
+
+  // Category bar chart
+  if (catChart) catChart.destroy();
+  const catCtx = document.getElementById('cat-chart').getContext('2d');
+  catChart = new Chart(catCtx, {
+    type: 'bar',
+    data: {
+      labels: pat.map(p => p.category),
+      datasets: [{ label: 'Score', data: pat.map(p => p.score), backgroundColor: COLORS, borderRadius: 6 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: {
+      x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+      y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.04)' }, max: 100 }
+    }}
+  });
+
+  // Status donut
+  const s = data.summary;
+  if (statusChart) statusChart.destroy();
+  const sCtx = document.getElementById('status-chart').getContext('2d');
+  statusChart = new Chart(sCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Completed','Pending','In Progress','Rescheduled'],
+      datasets: [{ data: [s.completed, s.pending, s.in_progress, s.rescheduled],
+        backgroundColor: ['#10b981','#f97316','#0ea5e9','#8b5cf6'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 } } } }, cutout: '65%' }
+  });
+
+  // Weekly trend
+  const weekly = data.weekly || [];
+  if (weeklyChart) weeklyChart.destroy();
+  const wCtx = document.getElementById('weekly-chart').getContext('2d');
+  weeklyChart = new Chart(wCtx, {
+    type: 'line',
+    data: {
+      labels: weekly.map(w => w.week),
+      datasets: [
+        { label: 'Completed', data: weekly.map(w => w.completed), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4 },
+        { label: 'Late',      data: weekly.map(w => w.late),      borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)',  fill: true, tension: 0.4 },
+      ]
+    },
+    options: { plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }}
+  });
+}
+
+// ── TASKS ─────────────────────────────────────────────────────
+async function fetchTasks() {
+  try {
+    const r = await fetch(`${API}/tasks/`);
+    const d = await r.json();
+    allTasks = d.tasks || [];
+  } catch(e) { allTasks = []; }
+}
+
+function renderTaskTable() {
+  const tbody = document.getElementById('tasks-tbody');
+  if (!allTasks.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="es-icon">📋</div><h3>No tasks yet</h3><p>Add a task or upload a CSV file.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = allTasks.map(t => {
+    const delay = t.days_delayed || 0;
+    const delayHtml = delay > 0 ? `<span class="delay-late">+${delay}d</span>` : `<span class="delay-ok">On time</span>`;
+    const statCls = {'Completed':'b-completed','Pending':'b-pending','In Progress':'b-progress','Rescheduled':'b-late'}[t.status]||'b-pending';
+    const priCls  = {'High':'b-high','Medium':'b-medium','Low':'b-low'}[t.priority]||'b-medium';
+    return `<tr>
+      <td>${t.task_name}</td><td>${t.category}</td>
+      <td><span class="badge ${priCls}">${t.priority}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${t.deadline||'—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${t.time_spent}h</td>
+      <td><span class="badge ${statCls}">${t.status}</span></td>
+      <td>${delayHtml}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" onclick="editTask(${t.id})">✏️</button>
+        <button class="icon-btn del" onclick="deleteTask(${t.id})">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── ADD/EDIT TASK ──────────────────────────────────────────────
+function openAddTask() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Add New Task';
+  ['f-name','f-notes'].forEach(id => document.getElementById(id).value = '');
+  ['f-deadline','f-assigned','f-completed'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-category').value = 'Work';
+  document.getElementById('f-priority').value = 'Medium';
+  document.getElementById('f-status').value   = 'Pending';
+  document.getElementById('f-time').value     = '0';
+  document.getElementById('f-assigned').value = new Date().toISOString().slice(0,10);
+  document.getElementById('task-modal').classList.add('open');
+}
+
+function editTask(id) {
+  const t = allTasks.find(x => x.id === id);
+  if (!t) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Edit Task';
+  document.getElementById('f-name').value      = t.task_name||'';
+  document.getElementById('f-category').value  = t.category||'General';
+  document.getElementById('f-priority').value  = t.priority||'Medium';
+  document.getElementById('f-status').value    = t.status||'Pending';
+  document.getElementById('f-deadline').value  = t.deadline||'';
+  document.getElementById('f-assigned').value  = t.assigned_on||'';
+  document.getElementById('f-completed').value = t.completed_on||'';
+  document.getElementById('f-time').value      = t.time_spent||0;
+  document.getElementById('f-notes').value     = t.notes||'';
+  document.getElementById('task-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('task-modal').classList.remove('open'); }
+
+async function saveTask() {
+  const name     = document.getElementById('f-name').value.trim();
+  const deadline = document.getElementById('f-deadline').value;
+  if (!name)     { toast('Task name is required!','⚠️'); return; }
+  if (!deadline) { toast('Deadline is required!','⚠️'); return; }
+
+  const payload = {
+    task_name:    name,
+    category:     document.getElementById('f-category').value,
+    priority:     document.getElementById('f-priority').value,
+    status:       document.getElementById('f-status').value,
+    deadline,
+    assigned_on:  document.getElementById('f-assigned').value,
+    completed_on: document.getElementById('f-completed').value || null,
+    time_spent:   parseFloat(document.getElementById('f-time').value)||0,
+    notes:        document.getElementById('f-notes').value,
+  };
+
+  const url    = editingId ? `${API}/tasks/${editingId}` : `${API}/tasks/`;
+  const method = editingId ? 'PUT' : 'POST';
+  const r = await fetch(url, {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  const d = await r.json();
+  if (d.error) { toast(d.error,'❌'); return; }
+  toast(editingId ? 'Task updated!' : 'Task added!');
+  closeModal();
+  await fetchTasks(); renderTaskTable(); loadDashboard();
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await fetch(`${API}/tasks/${id}`, {method:'DELETE'});
+  toast('Task deleted','🗑');
+  await fetchTasks(); renderTaskTable(); loadDashboard();
+}
+
+async function clearAllTasks() {
+  if (!confirm('Clear ALL your tasks? This cannot be undone.')) return;
+  for (const t of allTasks) await fetch(`${API}/tasks/${t.id}`, {method:'DELETE'});
+  allTasks = [];
+  toast('All tasks cleared','🗑');
+  renderTaskTable(); loadDashboard();
+}
+
+// ── CSV ───────────────────────────────────────────────────────
+function dropCSV(e) { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) uploadCSV(f); }
+
+async function uploadCSV(file) {
+  if (!file) return;
+  const fd = new FormData(); fd.append('file', file);
+  const r = await fetch(`${API}/tasks/upload-csv`, {method:'POST', body:fd});
+  const d = await r.json();
+  if (d.error) { toast(d.error,'❌'); return; }
+  toast(`✅ Imported ${d.added} tasks!`);
+  showPage('dashboard'); loadDashboard();
+}
+
+function exportCSV() { window.open(`${API}/tasks/export`); }
+
+// ── ANALYSIS ──────────────────────────────────────────────────
+function renderAnalysis() {
+  if (!dashData) { loadDashboard().then(renderAnalysis); return; }
+  const s = dashData.analysis.summary;
+  const score = s.score || 0;
+  document.getElementById('gauge-arc').style.strokeDashoffset = 219.9 - (219.9 * score / 100);
+  document.getElementById('gauge-num').textContent = score;
+  document.getElementById('gauge-tag').textContent = score>=70 ? '🚨 High Procrastinator' : score>=40 ? '⚠️ Moderate' : '✅ Good Discipline';
+
+  document.getElementById('score-details').innerHTML = [
+    ['Total Tasks', s.total||0,''],
+    ['Completed',   s.completed||0,'color:var(--green)'],
+    ['Late',        s.late||0,'color:var(--red)'],
+    ['Avg Delay',   (s.avg_delay||0)+' days',''],
+    ['Worst Category', s.worst_cat||'—','color:var(--orange)'],
+    ['Best Category',  s.best_cat||'—','color:var(--green)'],
+  ].map(([l,v,style]) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:var(--muted)">${l}</span><span style="font-family:'DM Mono',monospace;${style}">${v}</span></div>`).join('');
+
+  const COLORS = ['#f97316','#8b5cf6','#0ea5e9','#10b981','#f59e0b','#ef4444'];
+  document.getElementById('cat-tbody').innerHTML = (dashData.analysis.patterns||[]).map((p,i) => `
+    <tr><td style="color:${COLORS[i%6]}">${p.category}</td><td>${p.total}</td>
+    <td style="color:var(--red)">${p.late}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:11px">${p.avg_delay}d</td>
+    <td><span class="badge ${p.score>=60?'b-late':p.score>=30?'b-pending':'b-completed'}">${p.score}</span></td></tr>`).join('') ||
+    '<tr><td colspan="5"><div class="empty-state"><p>No data</p></div></td></tr>';
+
+  const delayed = (dashData.analysis.tasks||[]).filter(t=>t.days_delayed>0).sort((a,b)=>b.days_delayed-a.days_delayed).slice(0,8);
+  document.getElementById('delay-tbody').innerHTML = delayed.length
+    ? delayed.map(t=>`<tr><td>${t.task_name}</td><td>${t.category}</td><td><span class="delay-late">+${t.days_delayed}d</span></td></tr>`).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:var(--green);padding:20px">🎉 No delayed tasks!</td></tr>';
+}
+
+// ── ML ────────────────────────────────────────────────────────
+function renderML() {
+  if (!dashData) { loadDashboard().then(renderML); return; }
+  const ml = dashData.ml;
+  const badge = document.getElementById('ml-badge');
+  badge.textContent = {'High':'🏆 High Productivity','Medium':'⚡ Medium Productivity','Low':'🚨 Low Productivity'}[ml.level]||ml.level;
+  badge.className   = 'ml-badge ' + {'High':'ml-high','Medium':'ml-medium','Low':'ml-low'}[ml.level];
+  document.getElementById('ml-confidence').textContent  = `Confidence: ${ml.confidence}%`;
+  document.getElementById('ml-explanation').textContent = ml.explanation;
+
+  const features = ml.features || {};
+  document.getElementById('ml-features').innerHTML = Object.entries(features).map(([k,v]) => `
+    <div style="background:var(--navy3);border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">${k.replace(/_/g,' ')}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--orange)">${v}</div>
+    </div>`).join('');
+
+  const probs = ml.probabilities || {};
+  if (mlChart) mlChart.destroy();
+  const mCtx = document.getElementById('ml-chart').getContext('2d');
+  mlChart = new Chart(mCtx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(probs),
+      datasets: [{ label: 'Probability %', data: Object.values(probs),
+        backgroundColor: ['#10b981','#f97316','#ef4444'], borderRadius: 6 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: {
+      x: { ticks: { color:'#94a3b8' }, grid: { display:false } },
+      y: { ticks: { color:'#94a3b8' }, grid: { color:'rgba(255,255,255,0.04)' }, max: 100 }
+    }}
+  });
+}
+
+// ── FEEDBACK ──────────────────────────────────────────────────
+function renderFeedback() {
+  if (!dashData) { loadDashboard().then(renderFeedback); return; }
+  const feedback = dashData.feedback || [];
+  const typeMap  = {success:'fc-success',warning:'fc-warning',info:'fc-info',tip:'fc-tip'};
+  document.getElementById('feedback-wrap').innerHTML = feedback.length
+    ? feedback.map(f => `<div class="feedback-card ${typeMap[f.type]||'fc-info'}">
+        <div class="fc-icon">${f.icon}</div>
+        <div><div class="fc-title">${f.title}</div><div class="fc-msg">${f.message}</div></div>
+      </div>`).join('')
+    : '<div class="empty-state"><div class="es-icon">💡</div><h3>Add tasks first</h3></div>';
+}
+
+// ── LOGS ──────────────────────────────────────────────────────
+async function loadLogs() {
+  try {
+    const r = await fetch(`${API}/tasks/logs`);
+    const d = await r.json();
+    const logs = d.logs || [];
+    document.getElementById('logs-wrap').innerHTML = logs.length
+      ? logs.map(l => `<div class="log-item"><div class="log-dot"></div><span>${l.action}</span><span class="log-time">${l.timestamp}</span></div>`).join('')
+      : '<div class="empty-state"><p>No activity logged yet.</p></div>';
+  } catch(e) {}
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+window.onload = async () => {
+  try {
+    const r = await fetch(`${API}/auth/me`);
+    const d = await r.json();
+    if (d.user) { setUser(d.user); showApp(); }
+  } catch(e) {}
+};
+</script>
+</body>
+</html>
+<!-- python app.py -->
